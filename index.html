@@ -1,0 +1,124 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <title>Rupee Ledger — Personal Expense Splitter & Budget Tracker</title>
+  <link rel="stylesheet" href="./styles.css">
+</head>
+<body>
+  <header class="app-header">
+    <div class="container header-inner">
+      <div>
+        <h1>Rupee Ledger</h1>
+        <p class="subtitle">Local-first expense splitter &amp; monthly budget tracker. Your data stays on this device.</p>
+      </div>
+      <span class="version-badge" aria-label="Application version">v0.1.0</span>
+    </div>
+  </header>
+
+  <main class="container app-main">
+    <section aria-labelledby="summary-heading" class="summary-section">
+      <h2 id="summary-heading" class="sr-only">Spending Summary</h2>
+      <div class="summary-grid">
+        <article class="metric-card">
+          <span class="metric-label">Total Spent</span>
+          <strong class="metric-value" id="metric-total">₹0.00</strong>
+        </article>
+        <article class="metric-card">
+          <span class="metric-label">Transactions</span>
+          <strong class="metric-value" id="metric-count">0</strong>
+        </article>
+        <article class="metric-card">
+          <span class="metric-label">Average Expense</span>
+          <strong class="metric-value" id="metric-average">₹0.00</strong>
+        </article>
+        <article class="metric-card">
+          <span class="metric-label">Active Categories</span>
+          <strong class="metric-value" id="metric-categories">0</strong>
+        </article>
+      </div>
+    </section>
+
+    <section aria-labelledby="add-expense-heading" class="card">
+      <h2 id="add-expense-heading">Log Expense</h2>
+      <form id="expense-form" class="expense-form" novalidate>
+        <div class="field">
+          <label for="exp-description">Description</label>
+          <input id="exp-description" name="description" type="text" required maxlength="120" placeholder="e.g. Groceries, Metro pass, Dinner">
+        </div>
+        <div class="field">
+          <label for="exp-amount">Amount (₹)</label>
+          <input id="exp-amount" name="amount" type="number" required min="0.01" step="0.01" inputmode="decimal" placeholder="0.00">
+        </div>
+        <div class="field">
+          <label for="exp-category">Category</label>
+          <select id="exp-category" name="category" required>
+            <option value="Food">Food</option>
+            <option value="Transport">Transport</option>
+            <option value="Rent">Rent</option>
+            <option value="Utilities">Utilities</option>
+            <option value="Shopping">Shopping</option>
+            <option value="Health">Health</option>
+            <option value="Entertainment">Entertainment</option>
+            <option value="Other">Other</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="exp-date">Date</label>
+          <input id="exp-date" name="date" type="date" required>
+        </div>
+        <div class="field">
+          <label for="exp-paid-by">Paid By</label>
+          <input id="exp-paid-by" name="paidBy" type="text" required maxlength="60" placeholder="e.g. You, Asha" value="You">
+        </div>
+        <div class="field field-wide">
+          <label for="exp-participants">Split Equally Among <span class="hint">(comma-separated, leave blank for personal expense)</span></label>
+          <input id="exp-participants" name="participants" type="text" placeholder="e.g. You, Asha, Vikram">
+        </div>
+        <div class="form-actions field-wide">
+          <button type="submit" class="btn-primary">Add Expense</button>
+          <p id="form-error" class="form-error" role="alert" aria-live="polite"></p>
+        </div>
+      </form>
+    </section>
+
+    <section aria-labelledby="ledger-table-caption" class="card">
+      <div class="section-header">
+        <h2 id="ledger-table-caption">Recent Expenses</h2>
+        <p id="status-message" class="status-message" aria-live="polite"></p>
+      </div>
+
+      <div id="empty-state" class="empty-state">
+        <p>No expenses logged yet. Add your first expense above to start tracking your spending and splits.</p>
+      </div>
+
+      <div id="table-wrapper" class="table-wrapper" tabindex="0" role="region" aria-labelledby="ledger-table-caption" hidden>
+        <table class="ledger-table">
+          <thead>
+            <tr>
+              <th scope="col">Description</th>
+              <th scope="col">Category</th>
+              <th scope="col">Date</th>
+              <th scope="col">Paid By</th>
+              <th scope="col">Split</th>
+              <th scope="col" class="num-col">Amount</th>
+              <th scope="col">Action</th>
+            </tr>
+          </thead>
+          <tbody id="expense-tbody"></tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+
+  <footer class="app-footer">
+    <div class="container">
+      <p>Rupee Ledger — Built with zero dependencies &amp; local-first storage.</p>
+    </div>
+  </footer>
+
+  <script type="module" src="./src/app.js"></script>
+</body>
+</html>
