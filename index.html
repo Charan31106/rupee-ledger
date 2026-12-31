@@ -118,6 +118,31 @@
       <ul id="settlement-list" class="settlement-list" hidden></ul>
     </section>
 
+    <div class="two-col-grid">
+      <section aria-labelledby="budget-heading" class="card">
+        <div class="section-header">
+          <h2 id="budget-heading">Monthly Budget</h2>
+          <span id="budget-status-text" class="status-message" aria-live="polite"></span>
+        </div>
+        <form id="budget-form" class="inline-form">
+          <label class="sr-only" for="budget-overall-input">Overall monthly budget (₹)</label>
+          <input id="budget-overall-input" type="number" min="0" step="100" placeholder="Set monthly cap (₹)">
+          <button type="submit" class="btn-ghost">Save Cap</button>
+        </form>
+        <div class="progress-track" role="progressbar" id="budget-progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" aria-label="Monthly budget usage">
+          <div class="progress-fill" id="budget-progress-fill"></div>
+        </div>
+        <p id="budget-detail" class="hint-text">No monthly cap set yet.</p>
+      </section>
+
+      <section aria-labelledby="breakdown-heading" class="card">
+        <h2 id="breakdown-heading">Spending Breakdown</h2>
+        <div id="breakdown-chart" class="breakdown-chart" aria-live="polite">
+          <p class="hint-text">Add expenses to see category distribution.</p>
+        </div>
+      </section>
+    </div>
+
     <section aria-labelledby="ledger-table-caption" class="card">
       <div class="section-header">
         <h2 id="ledger-table-caption">Recent Expenses</h2>
