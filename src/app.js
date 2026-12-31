@@ -1,12 +1,25 @@
 import {
+  buildCategoryBreakdown,
+  computeMonthDelta,
+  formatMonthLabel,
+  shiftMonth,
+} from './analytics.js';
+import { createBackupPayload, validateBackupPayload } from './backup.js';
+import { evaluateBudget } from './budgets.js';
+import { expensesToCSV, parseExpensesCSV } from './csv.js';
+import { filterExpenses } from './filters.js';
+import {
   computeBalances,
   formatINR,
   settleDebts,
   summarizeExpenses,
   validateExpense,
 } from './ledger.js';
+import { billToExpenseDraft, isBillPaidForMonth, toggleBillPaid } from './recurring.js';
 
 const STORAGE_KEY = 'rupee-ledger:expenses:v1';
+const BUDGETS_KEY = 'rupee-ledger:budgets:v1';
+const RECURRING_KEY = 'rupee-ledger:recurring:v1';
 
 const form = document.querySelector('#expense-form');
 const dateInput = document.querySelector('#exp-date');
@@ -16,9 +29,33 @@ const emptyStateEl = document.querySelector('#empty-state');
 const tableWrapperEl = document.querySelector('#table-wrapper');
 const tbodyEl = document.querySelector('#expense-tbody');
 
+const monthPrevBtn = document.querySelector('#month-prev');
+const monthNextBtn = document.querySelector('#month-next');
+const monthAllBtn = document.querySelector('#month-all');
+const monthLabelEl = document.querySelector('#month-label');
+const searchInput = document.querySelector('#filter-search');
+const categoryFilter = document.querySelector('#filter-category');
+
+const budgetForm = document.querySelector('#budget-form');
+const budgetInput = document.querySelector('#budget-overall-input');
+const budgetFillEl = document.querySelector('#budget-progress-fill');
+const budgetProgressEl = document.querySelector('#budget-progress');
+const budgetStatusEl = document.querySelector('#budget-status-text');
+const budgetDetailEl = document.querySelector('#budget-detail');
+const breakdownChartEl = document.querySelector('#breakdown-chart');
+
+const recurringForm = document.querySelector('#recurring-form');
+const recurringListEl = document.querySelector('#recurring-list');
+const recurringEmptyEl = document.querySelector('#recurring-empty');
+
 const settlementSummaryEl = document.querySelector('#settlement-summary');
 const settlementEmptyEl = document.querySelector('#settlement-empty');
 const settlementListEl = document.querySelector('#settlement-list');
+
+const editDialog = document.querySelector('#edit-dialog');
+const editForm = document.querySelector('#edit-form');
+const editErrorEl = document.querySelector('#edit-error');
+const editCancelBtn = document.querySelector('#edit-cancel');
 
 const metricTotalEl = document.querySelector('#metric-total');
 const metricCountEl = document.querySelector('#metric-count');
@@ -31,41 +68,53 @@ function todayISO() {
   return new Date(now.getTime() - offsetMs).toISOString().slice(0, 10);
 }
 
-function loadExpenses() {
+function loadJSON(key, fallback) {
   try {
-    const raw = localStorage.getItem(STORAGE_KEY);
-    if (!raw) return [];
-    const parsed = JSON.parse(raw);
-    return Array.isArray(parsed) ? parsed : [];
+    const raw = localStorage.getItem(key);
+    return raw ? JSON.parse(raw) : fallback;
   } catch {
-    return [];
+    return fallback;
   }
 }
 
-function saveExpenses(items) {
+function saveJSON(key, value) {
   try {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(items));
+    localStorage.setItem(key, JSON.stringify(value));
   } catch {
     // Ignore storage quota or privacy-mode errors gracefully.
   }
 }
 
-function generateId() {
-  if (globalThis.crypto?.randomUUID) {
-    return globalThis.crypto.randomUUID();
-  }
-  return `exp-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
+function generateId(prefix = 'exp') {
+  if (globalThis.crypto?.randomUUID) return globalThis.crypto.randomUUID();
+  return `${prefix}-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
 }
 
-let expenses = loadExpenses();
+let expenses = loadJSON(STORAGE_KEY, []);
+if (!Array.isArray(expenses)) expenses = [];
+let budgets = loadJSON(BUDGETS_KEY, { overall: 0, categories: {} });
+let recurringBills = loadJSON(RECURRING_KEY, []);
+if (!Array.isArray(recurringBills)) recurringBills = [];
 
-function renderSettlements() {
-  const balances = computeBalances(expenses);
+let activeMonth = todayISO().slice(0, 7);
+let activeQuery = '';
+let activeCategory = 'all';
+
+function getFilteredExpenses() {
+  return filterExpenses(expenses, {
+    month: activeMonth,
+    query: activeQuery,
+    category: activeCategory,
+  });
+}
+
+function renderSettlements(visible) {
+  const balances = computeBalances(visible);
   const transfers = settleDebts(balances);
   settlementListEl.replaceChildren();
 
   if (transfers.length === 0) {
-    settlementSummaryEl.textContent = expenses.length > 0 ? 'Balanced' : '';
+    settlementSummaryEl.textContent = visible.length > 0 ? 'Balanced' : '';
     settlementEmptyEl.hidden = false;
     settlementListEl.hidden = true;
     return;
@@ -95,20 +144,129 @@ function renderSettlements() {
   }
 }
 
-function renderSummary() {
-  const summary = summarizeExpenses(expenses);
-  metricTotalEl.textContent = formatINR(summary.total);
-  metricCountEl.textContent = String(summary.count);
-  metricAverageEl.textContent = formatINR(summary.average);
-  metricCategoriesEl.textContent = String(summary.categoryCount);
-  renderSettlements();
+function renderBudget(summary) {
+  const evaluation = evaluateBudget(summary.total, budgets.overall || 0);
+  const clamped = Math.min(100, Math.max(0, evaluation.percent));
+  budgetFillEl.style.width = `${clamped}%`;
+  budgetFillEl.dataset.status = evaluation.status;
+  budgetProgressEl.setAttribute('aria-valuenow', String(clamped));
+
+  if (evaluation.status === 'unset') {
+    budgetStatusEl.textContent = '';
+    budgetDetailEl.textContent = 'No monthly cap set yet.';
+    return;
+  }
+
+  budgetStatusEl.textContent = `${evaluation.percent}% used`;
+  if (evaluation.status === 'exceeded') {
+    budgetDetailEl.textContent = `Over budget by ${formatINR(Math.abs(evaluation.remaining))} (cap ${formatINR(evaluation.limit)}).`;
+  } else {
+    budgetDetailEl.textContent = `${formatINR(evaluation.remaining)} remaining of ${formatINR(evaluation.limit)}.`;
+  }
 }
 
-function renderTable() {
+function renderBreakdown(summary) {
+  breakdownChartEl.replaceChildren();
+  const rows = buildCategoryBreakdown(summary.byCategory);
+  if (rows.length === 0) {
+    const p = document.createElement('p');
+    p.className = 'hint-text';
+    p.textContent = 'Add expenses to see category distribution.';
+    breakdownChartEl.append(p);
+    return;
+  }
+
+  for (const row of rows) {
+    const wrap = document.createElement('div');
+    wrap.className = 'breakdown-row';
+
+    const name = document.createElement('span');
+    name.textContent = row.category;
+
+    const barBg = document.createElement('div');
+    barBg.className = 'breakdown-bar-bg';
+    const barFill = document.createElement('div');
+    barFill.className = 'breakdown-bar-fill';
+    barFill.style.width = `${row.percent}%`;
+    barBg.append(barFill);
+
+    const val = document.createElement('span');
+    val.className = 'num-col';
+    val.textContent = `${row.percent}%`;
+
+    wrap.append(name, barBg, val);
+    breakdownChartEl.append(wrap);
+  }
+}
+
+function renderRecurring() {
+  recurringListEl.replaceChildren();
+  const monthKey = activeMonth === 'all' ? todayISO().slice(0, 7) : activeMonth;
+  if (recurringBills.length === 0) {
+    recurringEmptyEl.hidden = false;
+    return;
+  }
+  recurringEmptyEl.hidden = true;
+
+  for (const bill of recurringBills) {
+    const paid = isBillPaidForMonth(bill, monthKey);
+    const li = document.createElement('li');
+    li.className = 'settlement-item';
+
+    const info = document.createElement('span');
+    const title = document.createElement('strong');
+    title.textContent = bill.name;
+    info.append(title, ` · Due day ${bill.dueDay} · ${formatINR(bill.amount)}`);
+
+    const actions = document.createElement('span');
+    const toggleBtn = document.createElement('button');
+    toggleBtn.type = 'button';
+    toggleBtn.className = 'btn-row-edit';
+    toggleBtn.textContent = paid ? 'Paid ✓' : 'Mark Paid';
+    toggleBtn.addEventListener('click', () => {
+      recurringBills = recurringBills.map((b) => (b.id === bill.id ? toggleBillPaid(b, monthKey) : b));
+      saveJSON(RECURRING_KEY, recurringBills);
+      renderRecurring();
+    });
+
+    const logBtn = document.createElement('button');
+    logBtn.type = 'button';
+    logBtn.className = 'btn-ghost';
+    logBtn.textContent = 'Log';
+    logBtn.addEventListener('click', () => {
+      const draft = billToExpenseDraft(bill, monthKey);
+      expenses = [{ id: generateId(), ...draft }, ...expenses];
+      saveJSON(STORAGE_KEY, expenses);
+      statusEl.textContent = `Logged recurring bill "${bill.name}".`;
+      render();
+    });
+
+    actions.append(toggleBtn, logBtn);
+    li.append(info, actions);
+    recurringListEl.append(li);
+  }
+}
+
+function openEditModal(exp) {
+  document.querySelector('#edit-id').value = exp.id;
+  document.querySelector('#edit-description').value = exp.description;
+  document.querySelector('#edit-amount').value = String(exp.amount);
+  document.querySelector('#edit-category').value = exp.category;
+  document.querySelector('#edit-date').value = exp.date;
+  document.querySelector('#edit-paid-by').value = exp.paidBy;
+  document.querySelector('#edit-participants').value = Array.isArray(exp.participants) ? exp.participants.join(', ') : '';
+  editErrorEl.textContent = '';
+  editDialog.showModal();
+}
+
+function renderTable(visible) {
   tbodyEl.replaceChildren();
 
-  if (expenses.length === 0) {
+  if (visible.length === 0) {
     emptyStateEl.hidden = false;
+    emptyStateEl.textContent = expenses.length === 0
+      ? 'No expenses logged yet. Add your first expense above to start tracking your spending and splits.'
+      : 'No expenses match your current month, search, or category filter.';
     tableWrapperEl.hidden = true;
     return;
   }
@@ -116,7 +274,7 @@ function renderTable() {
   emptyStateEl.hidden = true;
   tableWrapperEl.hidden = false;
 
-  const sorted = [...expenses].sort((a, b) => b.date.localeCompare(a.date));
+  const sorted = [...visible].sort((a, b) => b.date.localeCompare(a.date));
 
   for (const exp of sorted) {
     const tr = document.createElement('tr');
@@ -146,6 +304,13 @@ function renderTable() {
     amountTd.textContent = formatINR(exp.amount);
 
     const actionTd = document.createElement('td');
+    const editBtn = document.createElement('button');
+    editBtn.type = 'button';
+    editBtn.className = 'btn-row-edit';
+    editBtn.textContent = 'Edit';
+    editBtn.setAttribute('aria-label', `Edit ${exp.description}`);
+    editBtn.addEventListener('click', () => openEditModal(exp));
+
     const delBtn = document.createElement('button');
     delBtn.type = 'button';
     delBtn.className = 'btn-delete';
@@ -153,11 +318,11 @@ function renderTable() {
     delBtn.setAttribute('aria-label', `Delete ${exp.description}`);
     delBtn.addEventListener('click', () => {
       expenses = expenses.filter((item) => item.id !== exp.id);
-      saveExpenses(expenses);
+      saveJSON(STORAGE_KEY, expenses);
       statusEl.textContent = `Removed "${exp.description}".`;
       render();
     });
-    actionTd.append(delBtn);
+    actionTd.append(editBtn, delBtn);
 
     tr.append(descTh, catTd, dateTd, paidByTd, splitTd, amountTd, actionTd);
     tbodyEl.append(tr);
@@ -165,8 +330,28 @@ function renderTable() {
 }
 
 function render() {
-  renderSummary();
-  renderTable();
+  monthLabelEl.textContent = activeMonth === 'all' ? 'All Months' : formatMonthLabel(activeMonth);
+  const visible = getFilteredExpenses();
+  const summary = summarizeExpenses(visible);
+
+  metricTotalEl.textContent = formatINR(summary.total);
+  metricCountEl.textContent = String(summary.count);
+  metricAverageEl.textContent = formatINR(summary.average);
+  metricCategoriesEl.textContent = String(summary.categoryCount);
+
+  renderSettlements(visible);
+  renderBudget(summary);
+  renderBreakdown(summary);
+  renderRecurring();
+  renderTable(visible);
+
+  if (activeMonth !== 'all') {
+    const prevSummary = summarizeExpenses(filterExpenses(expenses, { month: shiftMonth(activeMonth, -1) }));
+    const delta = computeMonthDelta(summary.total, prevSummary.total);
+    if (delta.percent !== null && summary.count > 0) {
+      statusEl.textContent = `${delta.diff >= 0 ? '+' : ''}${delta.percent}% vs previous month`;
+    }
+  }
 }
 
 form.addEventListener('submit', (event) => {
@@ -188,12 +373,8 @@ form.addEventListener('submit', (event) => {
     return;
   }
 
-  expenses = [
-    { id: generateId(), ...result.value },
-    ...expenses,
-  ];
-  saveExpenses(expenses);
-
+  expenses = [{ id: generateId(), ...result.value }, ...expenses];
+  saveJSON(STORAGE_KEY, expenses);
   statusEl.textContent = `Added "${result.value.description}" (${formatINR(result.value.amount)}).`;
   form.reset();
   dateInput.value = todayISO();
@@ -202,5 +383,140 @@ form.addEventListener('submit', (event) => {
   render();
 });
 
+monthPrevBtn.addEventListener('click', () => {
+  activeMonth = activeMonth === 'all' ? todayISO().slice(0, 7) : shiftMonth(activeMonth, -1);
+  render();
+});
+monthNextBtn.addEventListener('click', () => {
+  activeMonth = activeMonth === 'all' ? todayISO().slice(0, 7) : shiftMonth(activeMonth, 1);
+  render();
+});
+monthAllBtn.addEventListener('click', () => {
+  activeMonth = 'all';
+  render();
+});
+searchInput.addEventListener('input', (e) => {
+  activeQuery = e.target.value;
+  render();
+});
+categoryFilter.addEventListener('change', (e) => {
+  activeCategory = e.target.value;
+  render();
+});
+
+budgetForm.addEventListener('submit', (e) => {
+  e.preventDefault();
+  budgets.overall = Math.max(0, Number(budgetInput.value) || 0);
+  saveJSON(BUDGETS_KEY, budgets);
+  render();
+});
+
+recurringForm.addEventListener('submit', (e) => {
+  e.preventDefault();
+  const name = document.querySelector('#rec-name').value.trim();
+  const amount = Number(document.querySelector('#rec-amount').value);
+  const dueDay = Number(document.querySelector('#rec-due-day').value);
+  if (!name || !Number.isFinite(amount) || amount <= 0) return;
+  recurringBills.push({ id: generateId('bill'), name, amount, dueDay, category: 'Utilities', paidBy: 'You', paidMonths: [] });
+  saveJSON(RECURRING_KEY, recurringBills);
+  recurringForm.reset();
+  renderRecurring();
+});
+
+editCancelBtn.addEventListener('click', () => editDialog.close());
+editForm.addEventListener('submit', (e) => {
+  e.preventDefault();
+  const id = document.querySelector('#edit-id').value;
+  const result = validateExpense({
+    description: document.querySelector('#edit-description').value,
+    amount: document.querySelector('#edit-amount').value,
+    category: document.querySelector('#edit-category').value,
+    date: document.querySelector('#edit-date').value,
+    paidBy: document.querySelector('#edit-paid-by').value,
+    participants: document.querySelector('#edit-participants').value,
+  });
+  if (!result.ok) {
+    editErrorEl.textContent = result.error;
+    return;
+  }
+  expenses = expenses.map((item) => (item.id === id ? { ...item, ...result.value } : item));
+  saveJSON(STORAGE_KEY, expenses);
+  editDialog.close();
+  statusEl.textContent = `Updated "${result.value.description}".`;
+  render();
+});
+
+function downloadFile(filename, content, mime) {
+  const blob = new Blob([content], { type: mime });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = filename;
+  a.click();
+  URL.revokeObjectURL(url);
+}
+
+document.querySelector('#btn-export-csv').addEventListener('click', () => {
+  downloadFile(`rupee-ledger-${activeMonth}.csv`, expensesToCSV(getFilteredExpenses()), 'text/csv;charset=utf-8');
+});
+
+document.querySelector('#input-import-csv').addEventListener('change', async (e) => {
+  const file = e.target.files?.[0];
+  if (!file) return;
+  const text = await file.text();
+  const result = parseExpensesCSV(text, expenses, validateExpense);
+  if (result.valid.length > 0) {
+    expenses = [...result.valid.map((v) => ({ id: generateId(), ...v })), ...expenses];
+    saveJSON(STORAGE_KEY, expenses);
+  }
+  statusEl.textContent = `Imported ${result.valid.length} rows (${result.duplicates} duplicates, ${result.skipped} skipped).`;
+  e.target.value = '';
+  render();
+});
+
+document.querySelector('#btn-export-json').addEventListener('click', () => {
+  const payload = createBackupPayload({ expenses, budgets, recurringBills });
+  downloadFile('rupee-ledger-backup.json', JSON.stringify(payload, null, 2), 'application/json');
+});
+
+document.querySelector('#input-import-json').addEventListener('change', async (e) => {
+  const file = e.target.files?.[0];
+  if (!file) return;
+  try {
+    const parsed = JSON.parse(await file.text());
+    const check = validateBackupPayload(parsed);
+    if (!check.ok) {
+      statusEl.textContent = check.error;
+      return;
+    }
+    expenses = check.data.expenses;
+    budgets = check.data.budgets;
+    recurringBills = check.data.recurringBills;
+    saveJSON(STORAGE_KEY, expenses);
+    saveJSON(BUDGETS_KEY, budgets);
+    saveJSON(RECURRING_KEY, recurringBills);
+    budgetInput.value = budgets.overall ? String(budgets.overall) : '';
+    statusEl.textContent = `Restored ${expenses.length} expenses from backup.`;
+    render();
+  } catch {
+    statusEl.textContent = 'Could not read JSON backup file.';
+  }
+  e.target.value = '';
+});
+
+document.querySelector('#btn-print-report').addEventListener('click', () => window.print());
+
+document.addEventListener('keydown', (e) => {
+  if (e.target.matches('input, select, textarea')) return;
+  if (e.key === '/') {
+    e.preventDefault();
+    searchInput.focus();
+  } else if (e.key === 'n') {
+    e.preventDefault();
+    document.querySelector('#exp-description').focus();
+  }
+});
+
 dateInput.value = todayISO();
+budgetInput.value = budgets.overall ? String(budgets.overall) : '';
 render();
