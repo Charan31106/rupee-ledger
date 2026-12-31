@@ -1,19 +1,20 @@
 # Rupee Ledger
 
-A **local-first personal expense splitter and monthly budget web app** built with zero runtime dependencies. Your financial data stays in your browser (`localStorage`)—no account, no backend, no tracking.
+A **zero-dependency, local-first personal expense splitter and monthly budget web app**. Your financial data stays private on your device (`localStorage`)—no account, no backend, no tracking.
 
-This repository evolves **daily** with one meaningful, tested feature, bug fix, or accessibility improvement tracked in [`ROADMAP.md`](./ROADMAP.md) and [`CHANGELOG.md`](./CHANGELOG.md).
-
-## Features (v0.1.0)
-- Log personal and shared expenses in INR (`₹`) with categories and equal participant splits
-- Instant summary metrics (Total Spent, Transactions, Average Expense, Categories Used)
-- Responsive, accessible ledger table that adapts cleanly from desktop to mobile
-- Automatic light and dark mode matching your OS theme
-- Pure, unit-tested ledger logic using Node's built-in test runner
+## Highlights (v1.0.0)
+- **Expense Ledger**: Add, edit (native `<dialog>`), and delete INR (`₹`) expenses with equal splits
+- **Who Owes Whom**: Greedy debt simplification algorithm minimizing peer-to-peer transfers
+- **Filters & Multi-Month View**: Live search (`/`), category filter, month switcher, and MoM spending deltas
+- **Budgets & Breakdown**: Monthly spending cap progress bar (80%/100% alerts) and category distribution bars
+- **Recurring Bills**: Track monthly due dates, toggle paid/unpaid, and log to ledger in one click
+- **Data Portability**: Safe RFC 4180 CSV export/import (formula-injection protected & deduplicated), versioned JSON backup/restore, and printable report view
+- **Offline PWA**: Installable `manifest.webmanifest` and offline-first `sw.js` service worker
+- **Pure Utility Modules**: Includes `src/splits.js` (exact & percentage splits) and `src/upi.js` (NPCI UPI deep-link builder)
 
 ## Quick Start
 
-Open `index.html` directly in a modern browser, or serve it locally:
+Serve locally (required for ES modules & service worker):
 
 ```bash
 npm run serve
@@ -22,7 +23,7 @@ npm run serve
 
 ## Run Tests
 
-Requires Node.js 20+:
+Requires Node.js 20+ (36 unit tests across 19 suites):
 
 ```bash
 npm test
@@ -30,15 +31,22 @@ npm test
 
 ## Project Structure
 ```text
-├── index.html          # Semantic app shell
-├── styles.css          # Theme tokens, responsive layout & table styling
+├── index.html             # Semantic app shell & dialogs
+├── styles.css             # Light/dark theme tokens, responsive table & print styles
+├── manifest.webmanifest   # Installable PWA metadata
+├── sw.js                  # Offline-first service worker
 ├── src/
-│   ├── ledger.js       # Pure expense validation, summary & balance logic
-│   └── app.js          # DOM wiring and localStorage persistence
-├── tests/
-│   └── ledger.test.js  # Unit tests (node:test)
-├── ROADMAP.md          # Planned daily milestones
-└── CHANGELOG.md        # Daily release history
+│   ├── app.js             # DOM wiring & localStorage state
+│   ├── ledger.js          # Validation, summaries, balances & settleDebts
+│   ├── filters.js         # Search, category & month filtering
+│   ├── budgets.js         # Budget utilization & alert evaluation
+│   ├── csv.js             # Safe CSV export & import with deduplication
+│   ├── splits.js          # Exact & percentage split calculators
+│   ├── recurring.js       # Recurring bill scheduling helpers
+│   ├── backup.js          # Versioned JSON workspace backup/restore
+│   ├── analytics.js       # Month navigation, MoM deltas & chart breakdown
+│   └── upi.js             # NPCI UPI deep-link builder
+└── tests/                 # Node built-in unit test suites (node:test)
 ```
 
 ## License
