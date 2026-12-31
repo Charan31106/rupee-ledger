@@ -1,23 +1,26 @@
 # Rupee Ledger — Product Roadmap
 
-A local-first personal expense splitter & monthly budget web app. Each day, one meaningful feature, bug fix, or test improvement is implemented, verified with `npm test`, and committed to `main`.
+A local-first personal expense splitter & monthly budget web app.
 
-## Completed
-- [x] **Day 1 — Core Expense Ledger (v0.1.0)**: Add/delete expenses, equal split calculation, summary metrics, responsive ledger table, automatic light/dark mode, `localStorage` persistence, and initial unit tests.
-- [x] **Day 2 — Simplified Debt Settlement (v0.2.0)**: Added `settleDebts(balances)` greedy algorithm in `src/ledger.js`, "Who Owes Whom" UI card, unit tests for circular debts and rounding remainders, plus GitHub Actions CI (`test.yml`).
+## Completed (v1.0.0)
+- [x] **Core Expense Ledger (v0.1.0)**: Add/delete expenses, equal split calculation, summary metrics, responsive ledger table, automatic light/dark mode, `localStorage` persistence, and unit tests.
+- [x] **Simplified Debt Settlement (v0.2.0)**: `settleDebts(balances)` greedy algorithm, "Who Owes Whom" UI card, unit tests, and GitHub Actions CI (`test.yml`).
+- [x] **Search & Category Filtering**: `filterExpenses()` helper and live search/category filter bar.
+- [x] **Monthly Budget Caps & Alerts**: `evaluateBudget()` / `evaluateAllBudgets()` helpers and accessible progress bar with 80%/100% alert states.
+- [x] **Safe CSV Export**: RFC 4180 CSV serializer with spreadsheet formula-injection neutralization.
+- [x] **CSV Import with Deduplication**: RFC 4180 line parser, validation, and duplicate detection.
+- [x] **Edit Existing Expenses**: Native `<dialog>` modal reusing validation logic.
+- [x] **Recurring Bills Tracker**: Monthly paid/unpaid toggle, due-day clamping, and one-click "Log" to ledger.
+- [x] **Custom & Percentage Splits**: `computeExactSplits()` and `computePercentageSplits()` pure helpers with paise-remainder handling.
+- [x] **Spending Breakdown Chart**: Sorted category percentage bars with zero dependencies.
+- [x] **JSON Backup & Restore**: Versioned schema export/import validation (`src/backup.js`).
+- [x] **Multi-Month Navigation**: Month switcher (`<` / `>` / `All`) and MoM delta calculation.
+- [x] **Keyboard Shortcuts & Print View**: `/` to search, `n` to add expense, and clean `@media print` report CSS.
+- [x] **Offline PWA Support**: `manifest.webmanifest` and offline-first `sw.js` service worker.
+- [x] **UPI Settlement Helper**: `buildUpiLink()` NPCI deep-link generator with validation (`src/upi.js`).
 
-## Upcoming Milestones (Pick the Next Unchecked Item)
-- [ ] **Day 3 — Search & Category Filtering**: Add search input (matches description/payer), category filter chips/dropdown, and empty-filter state without mutating stored expenses.
-- [ ] **Day 4 — Monthly Budget Caps & Alerts**: Let users set monthly budget limits per category and overall, persist them in `localStorage`, and show accessible progress bars with warning states at 80% and 100%.
-- [ ] **Day 5 — Safe CSV Export**: Add one-click CSV export of filtered or all expenses with RFC 4180 quoting and spreadsheet formula-injection protection, plus unit tests.
-- [ ] **Day 6 — CSV Import with Preview**: Add a CSV parser with validation and duplicate detection in `src/ledger.js` and an import dialog showing valid/skipped row counts before applying.
-- [ ] **Day 7 — Edit Existing Expenses**: Allow editing any recorded expense inline or in a native `<dialog>` modal, reusing validation logic and updating summaries immediately.
-- [ ] **Day 8 — Recurring Bills Tracker**: Add support for monthly recurring bills (rent, Wi-Fi, subscriptions) with due dates, paid/unpaid toggles, and one-click "Log to Ledger".
-- [ ] **Day 9 — Custom & Percentage Splits**: Support equal, exact-amount, and percentage splits when logging shared expenses, with clear validation ensuring shares sum to the total.
-- [ ] **Day 10 — Spending Breakdown Chart**: Add a lightweight, zero-dependency SVG bar/donut breakdown by category with keyboard-accessible labels and tooltips.
-- [ ] **Day 11 — JSON Backup & Restore**: Add full workspace export/import (expenses, budgets, recurring bills) with schema versioning and safe merge/replace choice.
-- [ ] **Day 12 — Multi-Month Navigation**: Add month switcher (`<` / `>`) to inspect historical spending trends and month-over-month deltas.
-- [ ] **Day 13 — Accessibility & Keyboard Polish**: Audit focus order, ARIA live announcements for add/delete actions, Escape handling, and keyboard shortcuts (`n` for new expense, `/` for search).
-- [ ] **Day 14 — Offline PWA Support**: Add `manifest.webmanifest` and a simple service worker caching static assets so Rupee Ledger works completely offline.
-
-*Once all milestones above are completed, append new practical user-focused milestones (e.g., UPI payment link generator for settlements, receipt notes, multi-currency travel mode, printable monthly report, automated GitHub Actions CI workflow).*
+## Future Ideas (Post v1.0.0)
+- [ ] UI selector for exact-amount & percentage splits inside the expense entry form.
+- [ ] Optional UPI ID address book in Settings to launch payment links from the "Who Owes Whom" card.
+- [ ] Multi-currency travel mode with offline conversion rates.
+- [ ] Yearly summary heatmap and CSV tax-category tagging.
