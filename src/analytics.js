@@ -36,3 +36,21 @@ export function computeMonthDelta(currentTotal, previousTotal) {
   const percent = previous > 0 ? Math.round(((current - previous) / previous) * 1000) / 10 : null;
   return { diff, percent };
 }
+
+/**
+ * Build a sorted category breakdown with share percentages for charts.
+ * @param {Record<string, number>} byCategory
+ * @returns {Array<{ category: string, amount: number, percent: number }>}
+ */
+export function buildCategoryBreakdown(byCategory) {
+  const entries = Object.entries(byCategory ?? {})
+    .map(([category, amount]) => ({ category, amount: Math.round((Number(amount) || 0) * 100) / 100 }))
+    .filter((item) => item.amount > 0)
+    .sort((a, b) => b.amount - a.amount || a.category.localeCompare(b.category));
+
+  const total = entries.reduce((acc, item) => acc + item.amount, 0);
+  return entries.map((item) => ({
+    ...item,
+    percent: total > 0 ? Math.round((item.amount / total) * 1000) / 10 : 0,
+  }));
+}
