@@ -432,3 +432,201 @@ button:focus-visible,
   font-size: 0.85rem;
   text-align: center;
 }
+
+.toolbar-card {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.9rem;
+}
+
+.month-nav {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.month-label {
+  min-width: 7rem;
+  text-align: center;
+}
+
+.filter-controls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+  flex: 1 1 280px;
+  justify-content: flex-end;
+}
+
+.filter-controls input {
+  max-width: 260px;
+}
+
+.filter-controls select {
+  max-width: 180px;
+}
+
+.two-col-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(290px, 1fr));
+  gap: 1.25rem;
+}
+
+.inline-form {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+  margin-bottom: 0.9rem;
+}
+
+.inline-form input {
+  flex: 1 1 120px;
+}
+
+.btn-ghost {
+  appearance: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 0.45rem 0.9rem;
+  min-height: 2.5rem;
+  background-color: var(--bg);
+  color: var(--text);
+  font: inherit;
+  font-size: 0.9rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.btn-ghost:hover {
+  background-color: var(--surface-muted);
+}
+
+.btn-row-edit {
+  appearance: none;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 0.3rem 0.6rem;
+  background-color: transparent;
+  color: var(--brand);
+  font: inherit;
+  font-size: 0.85rem;
+  cursor: pointer;
+  margin-right: 0.35rem;
+}
+
+.btn-row-edit:hover {
+  background-color: var(--surface-muted);
+}
+
+.progress-track {
+  width: 100%;
+  height: 0.85rem;
+  border-radius: 999px;
+  background-color: var(--surface-muted);
+  overflow: hidden;
+  border: 1px solid var(--border);
+}
+
+.progress-fill {
+  height: 100%;
+  width: 0%;
+  background-color: var(--brand);
+  transition: width 180ms ease;
+}
+
+.progress-fill[data-status="warning"] {
+  background-color: #d97706;
+}
+
+.progress-fill[data-status="exceeded"] {
+  background-color: var(--danger);
+}
+
+.hint-text {
+  margin: 0.5rem 0 0;
+  font-size: 0.88rem;
+  color: var(--text-muted);
+}
+
+.breakdown-chart {
+  display: grid;
+  gap: 0.55rem;
+}
+
+.breakdown-row {
+  display: grid;
+  grid-template-columns: 7.5rem 1fr auto;
+  align-items: center;
+  gap: 0.6rem;
+  font-size: 0.88rem;
+}
+
+.breakdown-bar-bg {
+  height: 0.7rem;
+  border-radius: 999px;
+  background-color: var(--surface-muted);
+  overflow: hidden;
+}
+
+.breakdown-bar-fill {
+  height: 100%;
+  border-radius: 999px;
+  background-color: var(--brand);
+}
+
+.data-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.65rem;
+}
+
+.file-btn {
+  user-select: none;
+}
+
+.modal-dialog {
+  width: min(100% - 2rem, 480px);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  background-color: var(--surface);
+  color: var(--text);
+  padding: 1.25rem;
+}
+
+.modal-dialog::backdrop {
+  background-color: rgba(0, 0, 0, 0.5);
+}
+
+.dialog-form {
+  display: grid;
+  gap: 0.75rem;
+}
+
+.dialog-form h2 {
+  margin: 0 0 0.25rem;
+}
+
+@media print {
+  .toolbar-card,
+  #expense-form,
+  .data-actions,
+  .btn-delete,
+  .btn-row-edit,
+  .btn-ghost,
+  .app-footer {
+    display: none !important;
+  }
+  body {
+    background: white;
+    color: black;
+  }
+  .card {
+    border-color: #ccc;
+    break-inside: avoid;
+  }
+}
