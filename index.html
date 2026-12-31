@@ -172,6 +172,35 @@
     </section>
   </main>
 
+    <section aria-labelledby="recurring-heading" class="card">
+      <div class="section-header">
+        <h2 id="recurring-heading">Recurring Bills</h2>
+        <span class="hint-text">Track rent, Wi-Fi &amp; subscriptions</span>
+      </div>
+      <form id="recurring-form" class="inline-form recurring-form">
+        <input id="rec-name" type="text" required placeholder="Bill name (e.g. Wi-Fi)">
+        <input id="rec-amount" type="number" required min="1" step="0.01" placeholder="Amount (₹)">
+        <input id="rec-due-day" type="number" required min="1" max="31" placeholder="Due day">
+        <button type="submit" class="btn-ghost">Add Bill</button>
+      </form>
+      <ul id="recurring-list" class="settlement-list"></ul>
+      <p id="recurring-empty" class="hint-text">No recurring bills saved yet.</p>
+    </section>
+
+    <section aria-labelledby="data-tools-heading" class="card">
+      <h2 id="data-tools-heading">Data &amp; Backup</h2>
+      <div class="data-actions">
+        <button type="button" id="btn-export-csv" class="btn-ghost">Export CSV</button>
+        <label class="btn-ghost file-btn" for="input-import-csv">Import CSV</label>
+        <input id="input-import-csv" type="file" accept=".csv,text/csv" hidden>
+        <button type="button" id="btn-export-json" class="btn-ghost">Backup JSON</button>
+        <label class="btn-ghost file-btn" for="input-import-json">Restore JSON</label>
+        <input id="input-import-json" type="file" accept=".json,application/json" hidden>
+        <button type="button" id="btn-print-report" class="btn-ghost">Print Report</button>
+      </div>
+    </section>
+  </main>
+
   <footer class="app-footer">
     <div class="container">
       <p>Rupee Ledger — Built with zero dependencies &amp; local-first storage.</p>
