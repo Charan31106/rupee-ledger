@@ -520,3 +520,7 @@ document.addEventListener('keydown', (e) => {
 dateInput.value = todayISO();
 budgetInput.value = budgets.overall ? String(budgets.overall) : '';
 render();
+
+if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
+  navigator.serviceWorker.register('./sw.js').catch(() => {});
+}
