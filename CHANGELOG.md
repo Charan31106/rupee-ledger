@@ -2,6 +2,21 @@
 
 All notable changes to **Rupee Ledger** are documented in this file.
 
+## [1.0.0] - 2026-12-31
+### Added
+- Search, category filtering, and multi-month navigation (`<` / `>` / `All`) with month-over-month delta (`src/filters.js`, `src/analytics.js`).
+- Monthly budget caps with accessible progress bar and 80% warning / 100% exceeded states (`src/budgets.js`).
+- Category spending breakdown horizontal bars (`buildCategoryBreakdown`).
+- Safe RFC 4180 CSV export (with formula-injection protection) and CSV import with validation & duplicate detection (`src/csv.js`).
+- Native `<dialog>` edit-expense modal for updating existing entries.
+- Recurring bills tracker with monthly paid/unpaid toggles, due-day clamping, and one-click logging (`src/recurring.js`).
+- Exact-amount and percentage split calculation helpers with integer-paise precision (`src/splits.js`).
+- Versioned JSON workspace backup & restore (`src/backup.js`).
+- NPCI UPI deep-link generator (`src/upi.js`).
+- Keyboard shortcuts (`/` to search, `n` to log an expense) and printable monthly report CSS.
+- Installable PWA manifest (`manifest.webmanifest`) and offline-first service worker (`sw.js`).
+- Expanded unit test suite to **36 passing tests across 19 suites**.
+
 ## [0.2.0] - 2026-12-31
 ### Added
 - `settleDebts(balances)` greedy debt-simplification algorithm in `src/ledger.js` using integer paise to minimize peer-to-peer transfers.
