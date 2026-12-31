@@ -1,6 +1,7 @@
 import {
   computeBalances,
   formatINR,
+  settleDebts,
   summarizeExpenses,
   validateExpense,
 } from './ledger.js';
@@ -14,6 +15,10 @@ const statusEl = document.querySelector('#status-message');
 const emptyStateEl = document.querySelector('#empty-state');
 const tableWrapperEl = document.querySelector('#table-wrapper');
 const tbodyEl = document.querySelector('#expense-tbody');
+
+const settlementSummaryEl = document.querySelector('#settlement-summary');
+const settlementEmptyEl = document.querySelector('#settlement-empty');
+const settlementListEl = document.querySelector('#settlement-list');
 
 const metricTotalEl = document.querySelector('#metric-total');
 const metricCountEl = document.querySelector('#metric-count');
@@ -54,15 +59,49 @@ function generateId() {
 
 let expenses = loadExpenses();
 
+function renderSettlements() {
+  const balances = computeBalances(expenses);
+  const transfers = settleDebts(balances);
+  settlementListEl.replaceChildren();
+
+  if (transfers.length === 0) {
+    settlementSummaryEl.textContent = expenses.length > 0 ? 'Balanced' : '';
+    settlementEmptyEl.hidden = false;
+    settlementListEl.hidden = true;
+    return;
+  }
+
+  settlementSummaryEl.textContent = `${transfers.length} ${transfers.length === 1 ? 'transfer' : 'transfers'} needed`;
+  settlementEmptyEl.hidden = true;
+  settlementListEl.hidden = false;
+
+  for (const transfer of transfers) {
+    const li = document.createElement('li');
+    li.className = 'settlement-item';
+
+    const label = document.createElement('span');
+    const fromEl = document.createElement('strong');
+    fromEl.textContent = transfer.from;
+    const toEl = document.createElement('strong');
+    toEl.textContent = transfer.to;
+    label.append(fromEl, ' pays ', toEl);
+
+    const amountEl = document.createElement('span');
+    amountEl.className = 'settlement-amount';
+    amountEl.textContent = formatINR(transfer.amount);
+
+    li.append(label, amountEl);
+    settlementListEl.append(li);
+  }
+}
+
 function renderSummary() {
   const summary = summarizeExpenses(expenses);
   metricTotalEl.textContent = formatINR(summary.total);
   metricCountEl.textContent = String(summary.count);
   metricAverageEl.textContent = formatINR(summary.average);
   metricCategoriesEl.textContent = String(summary.categoryCount);
-
-  // Compute balances so future UI views (e.g., Day 2 settlement card) plug in cleanly.
-  void computeBalances(expenses);
+  renderSettlements();
 }
 
 function renderTable() {

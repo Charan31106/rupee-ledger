@@ -3,6 +3,7 @@ import { describe, it } from 'node:test';
 import {
   computeBalances,
   parseParticipants,
+  settleDebts,
   summarizeExpenses,
   validateExpense,
 } from '../src/ledger.js';
@@ -88,5 +89,44 @@ describe('computeBalances', () => {
     assert.equal(balances.Vikram, -33.33);
     const sum = Object.values(balances).reduce((acc, v) => acc + v, 0);
     assert.equal(Math.round(sum * 100), 0);
+  });
+});
+
+describe('settleDebts', () => {
+  it('returns empty list when all balances are settled', () => {
+    assert.deepEqual(settleDebts({ Asha: 0, Charan: 0 }), []);
+  });
+
+  it('cancels circular debts to zero transfers', () => {
+    const balances = computeBalances([
+      { amount: 300, paidBy: 'Asha', participants: ['Asha', 'Charan', 'Vikram'] },
+      { amount: 300, paidBy: 'Charan', participants: ['Asha', 'Charan', 'Vikram'] },
+      { amount: 300, paidBy: 'Vikram', participants: ['Asha', 'Charan', 'Vikram'] },
+    ]);
+    assert.deepEqual(settleDebts(balances), []);
+  });
+
+  it('minimizes transfers across multi-person balances including remainders', () => {
+    const transfers = settleDebts({
+      Asha: 66.66,
+      Charan: -33.33,
+      Vikram: -33.33,
+    });
+    assert.deepEqual(transfers, [
+      { from: 'Charan', to: 'Asha', amount: 33.33 },
+      { from: 'Vikram', to: 'Asha', amount: 33.33 },
+    ]);
+  });
+
+  it('handles asymmetric group balances in minimal greedy steps', () => {
+    const transfers = settleDebts({
+      Asha: 500,
+      Charan: -300,
+      Vikram: -200,
+    });
+    assert.deepEqual(transfers, [
+      { from: 'Charan', to: 'Asha', amount: 300 },
+      { from: 'Vikram', to: 'Asha', amount: 200 },
+    ]);
   });
 });

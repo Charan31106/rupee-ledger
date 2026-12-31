@@ -399,6 +399,32 @@ button:focus-visible,
   .ledger-table td:nth-child(7)::before { content: var(--label-7); color: var(--text-muted); font-weight: 600; }
 }
 
+.settlement-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 0.6rem;
+}
+
+.settlement-item {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem 1rem;
+  padding: 0.7rem 0.9rem;
+  border-radius: 8px;
+  border: 1px solid var(--border);
+  background-color: var(--bg);
+}
+
+.settlement-amount {
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  color: var(--brand);
+}
+
 .app-footer {
   border-top: 1px solid var(--border);
   padding-block: 1.25rem;

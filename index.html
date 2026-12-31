@@ -14,7 +14,7 @@
         <h1>Rupee Ledger</h1>
         <p class="subtitle">Local-first expense splitter &amp; monthly budget tracker. Your data stays on this device.</p>
       </div>
-      <span class="version-badge" aria-label="Application version">v0.1.0</span>
+      <span class="version-badge" aria-label="Application version">v0.2.0</span>
     </div>
   </header>
 
@@ -82,6 +82,15 @@
           <p id="form-error" class="form-error" role="alert" aria-live="polite"></p>
         </div>
       </form>
+    </section>
+
+    <section aria-labelledby="settlement-heading" class="card">
+      <div class="section-header">
+        <h2 id="settlement-heading">Who Owes Whom</h2>
+        <p id="settlement-summary" class="status-message" aria-live="polite"></p>
+      </div>
+      <p id="settlement-empty" class="empty-state">All settled up! Shared expenses will show the fewest transfers needed to settle balances.</p>
+      <ul id="settlement-list" class="settlement-list" hidden></ul>
     </section>
 
     <section aria-labelledby="ledger-table-caption" class="card">

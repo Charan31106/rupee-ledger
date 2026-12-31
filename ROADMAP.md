@@ -4,9 +4,9 @@ A local-first personal expense splitter & monthly budget web app. Each day, one 
 
 ## Completed
 - [x] **Day 1 — Core Expense Ledger (v0.1.0)**: Add/delete expenses, equal split calculation, summary metrics, responsive ledger table, automatic light/dark mode, `localStorage` persistence, and initial unit tests.
+- [x] **Day 2 — Simplified Debt Settlement (v0.2.0)**: Added `settleDebts(balances)` greedy algorithm in `src/ledger.js`, "Who Owes Whom" UI card, unit tests for circular debts and rounding remainders, plus GitHub Actions CI (`test.yml`).
 
 ## Upcoming Milestones (Pick the Next Unchecked Item)
-- [ ] **Day 2 — Simplified Debt Settlement**: Add `settleDebts(balances)` greedy algorithm in `src/ledger.js`, display a "Who Owes Whom" card in the UI, and add unit tests covering circular debts and rounding remainders.
 - [ ] **Day 3 — Search & Category Filtering**: Add search input (matches description/payer), category filter chips/dropdown, and empty-filter state without mutating stored expenses.
 - [ ] **Day 4 — Monthly Budget Caps & Alerts**: Let users set monthly budget limits per category and overall, persist them in `localStorage`, and show accessible progress bars with warning states at 80% and 100%.
 - [ ] **Day 5 — Safe CSV Export**: Add one-click CSV export of filtered or all expenses with RFC 4180 quoting and spreadsheet formula-injection protection, plus unit tests.

@@ -175,3 +175,51 @@ export function computeBalances(expenses) {
   }
   return balances;
 }
+
+/**
+ * Simplify net balances into a minimal list of peer-to-peer transfers.
+ * Uses integer paise internally and matches the largest debtor with the
+ * largest creditor greedily.
+ * @param {Record<string, number>} balances
+ * @returns {Array<{ from: string, to: string, amount: number }>}
+ */
+export function settleDebts(balances) {
+  const creditors = [];
+  const debtors = [];
+
+  for (const [person, amount] of Object.entries(balances ?? {})) {
+    const paise = Math.round((Number(amount) || 0) * 100);
+    if (paise > 0) {
+      creditors.push({ person, paise });
+    } else if (paise < 0) {
+      debtors.push({ person, paise: -paise });
+    }
+  }
+
+  const transfers = [];
+
+  while (creditors.length > 0 && debtors.length > 0) {
+    creditors.sort((a, b) => b.paise - a.paise || a.person.localeCompare(b.person));
+    debtors.sort((a, b) => b.paise - a.paise || a.person.localeCompare(b.person));
+
+    const creditor = creditors[0];
+    const debtor = debtors[0];
+    const transferPaise = Math.min(creditor.paise, debtor.paise);
+
+    if (transferPaise > 0) {
+      transfers.push({
+        from: debtor.person,
+        to: creditor.person,
+        amount: transferPaise / 100,
+      });
+    }
+
+    creditor.paise -= transferPaise;
+    debtor.paise -= transferPaise;
+
+    if (creditor.paise === 0) creditors.shift();
+    if (debtor.paise === 0) debtors.shift();
+  }
+
+  return transfers;
+}
