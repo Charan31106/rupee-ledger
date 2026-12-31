@@ -1,0 +1,9 @@
+{
+  "name": "Rupee Ledger",
+  "short_name": "RupeeLedger",
+  "description": "Local-first personal expense splitter and monthly budget tracker.",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#0f1318",
+  "theme_color": "#0f766e"
+}
