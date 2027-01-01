@@ -90,6 +90,24 @@ describe('computeBalances', () => {
     const sum = Object.values(balances).reduce((acc, v) => acc + v, 0);
     assert.equal(Math.round(sum * 100), 0);
   });
+
+  it('honors explicit customSplits shares when provided', () => {
+    const balances = computeBalances([
+      {
+        amount: 500,
+        paidBy: 'You',
+        participants: ['You', 'Asha', 'Vikram'],
+        customSplits: [
+          { person: 'You', amount: 100 },
+          { person: 'Asha', amount: 250 },
+          { person: 'Vikram', amount: 150 },
+        ],
+      },
+    ]);
+    assert.equal(balances.You, 400);
+    assert.equal(balances.Asha, -250);
+    assert.equal(balances.Vikram, -150);
+  });
 });
 
 describe('settleDebts', () => {

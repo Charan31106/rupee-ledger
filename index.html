@@ -15,7 +15,7 @@
         <h1>Rupee Ledger</h1>
         <p class="subtitle">Local-first expense splitter &amp; monthly budget tracker. Your data stays on this device.</p>
       </div>
-      <span class="version-badge" aria-label="Application version">v1.0.0</span>
+      <span class="version-badge" aria-label="Application version">v1.1.0</span>
     </div>
   </header>
 
@@ -99,9 +99,21 @@
           <label for="exp-paid-by">Paid By</label>
           <input id="exp-paid-by" name="paidBy" type="text" required maxlength="60" placeholder="e.g. You, Asha" value="You">
         </div>
-        <div class="field field-wide">
+        <div class="field">
+          <label for="exp-split-mode">Split Mode</label>
+          <select id="exp-split-mode" name="splitMode">
+            <option value="equal">Equal</option>
+            <option value="exact">Exact (₹)</option>
+            <option value="percent">Percentage (%)</option>
+          </select>
+        </div>
+        <div class="field field-wide" id="split-equal-row">
           <label for="exp-participants">Split Equally Among <span class="hint">(comma-separated, leave blank for personal expense)</span></label>
           <input id="exp-participants" name="participants" type="text" placeholder="e.g. You, Asha, Vikram">
+        </div>
+        <div class="field field-wide" id="split-custom-row" hidden>
+          <label for="exp-custom-splits" id="exp-custom-splits-label">Custom Shares <span class="hint">(format: Name: value, comma-separated)</span></label>
+          <input id="exp-custom-splits" name="customSplits" type="text" placeholder="e.g. You: 120, Asha: 180">
         </div>
         <div class="form-actions field-wide">
           <button type="submit" class="btn-primary">Add Expense</button>

@@ -16,6 +16,7 @@ import {
   validateExpense,
 } from './ledger.js';
 import { billToExpenseDraft, isBillPaidForMonth, toggleBillPaid } from './recurring.js';
+import { computeExactSplits, computePercentageSplits } from './splits.js';
 
 const STORAGE_KEY = 'rupee-ledger:expenses:v1';
 const BUDGETS_KEY = 'rupee-ledger:budgets:v1';
@@ -23,6 +24,11 @@ const RECURRING_KEY = 'rupee-ledger:recurring:v1';
 
 const form = document.querySelector('#expense-form');
 const dateInput = document.querySelector('#exp-date');
+const splitModeSelect = document.querySelector('#exp-split-mode');
+const splitEqualRow = document.querySelector('#split-equal-row');
+const splitCustomRow = document.querySelector('#split-custom-row');
+const splitCustomLabel = document.querySelector('#exp-custom-splits-label');
+const splitCustomInput = document.querySelector('#exp-custom-splits');
 const errorEl = document.querySelector('#form-error');
 const statusEl = document.querySelector('#status-message');
 const emptyStateEl = document.querySelector('#empty-state');
@@ -297,7 +303,13 @@ function renderTable(visible) {
 
     const splitTd = document.createElement('td');
     const count = Array.isArray(exp.participants) ? exp.participants.length : 1;
-    splitTd.textContent = count > 1 ? `${count} ways` : 'Personal';
+    if (exp.splitMode === 'exact') {
+      splitTd.textContent = `Exact (${count})`;
+    } else if (exp.splitMode === 'percent') {
+      splitTd.textContent = `Percent (${count})`;
+    } else {
+      splitTd.textContent = count > 1 ? `${count} ways` : 'Personal';
+    }
 
     const amountTd = document.createElement('td');
     amountTd.className = 'num-col';
@@ -354,11 +366,47 @@ function render() {
   }
 }
 
+function parseSplitPairs(raw, valueKey) {
+  const entries = [];
+  for (const part of String(raw ?? '').split(',')) {
+    const trimmed = part.trim();
+    if (!trimmed) continue;
+    const colonIdx = trimmed.indexOf(':');
+    if (colonIdx === -1) return null;
+    const person = trimmed.slice(0, colonIdx).trim();
+    const num = Number(trimmed.slice(colonIdx + 1).trim());
+    if (!person || !Number.isFinite(num)) return null;
+    entries.push({ person, [valueKey]: num });
+  }
+  return entries.length > 0 ? entries : null;
+}
+
+function syncSplitModeUI() {
+  const mode = splitModeSelect.value;
+  if (mode === 'equal') {
+    splitEqualRow.hidden = false;
+    splitCustomRow.hidden = true;
+    return;
+  }
+  splitEqualRow.hidden = true;
+  splitCustomRow.hidden = false;
+  if (mode === 'exact') {
+    splitCustomLabel.textContent = 'Exact Shares (Name: ₹ amount, comma-separated)';
+    splitCustomInput.placeholder = 'e.g. You: 120, Asha: 180';
+  } else {
+    splitCustomLabel.textContent = 'Percentage Shares (Name: %, comma-separated, sum 100)';
+    splitCustomInput.placeholder = 'e.g. You: 60, Asha: 40';
+  }
+}
+
+splitModeSelect.addEventListener('change', syncSplitModeUI);
+
 form.addEventListener('submit', (event) => {
   event.preventDefault();
   errorEl.textContent = '';
 
   const formData = new FormData(form);
+  const splitMode = String(formData.get('splitMode') || 'equal');
   const result = validateExpense({
     description: formData.get('description'),
     amount: formData.get('amount'),
@@ -373,10 +421,35 @@ form.addEventListener('submit', (event) => {
     return;
   }
 
-  expenses = [{ id: generateId(), ...result.value }, ...expenses];
+  let expenseRecord = { id: generateId(), ...result.value, splitMode: 'equal' };
+
+  if (splitMode === 'exact' || splitMode === 'percent') {
+    const valueKey = splitMode === 'exact' ? 'amount' : 'percent';
+    const pairs = parseSplitPairs(formData.get('customSplits'), valueKey);
+    if (!pairs) {
+      errorEl.textContent = 'Enter shares as "Name: value" separated by commas.';
+      return;
+    }
+    const splitResult = splitMode === 'exact'
+      ? computeExactSplits(result.value.amount, pairs)
+      : computePercentageSplits(result.value.amount, pairs);
+    if (!splitResult.ok) {
+      errorEl.textContent = splitResult.error;
+      return;
+    }
+    expenseRecord = {
+      ...expenseRecord,
+      splitMode,
+      participants: splitResult.shares.map((s) => s.person),
+      customSplits: splitResult.shares,
+    };
+  }
+
+  expenses = [expenseRecord, ...expenses];
   saveJSON(STORAGE_KEY, expenses);
   statusEl.textContent = `Added "${result.value.description}" (${formatINR(result.value.amount)}).`;
   form.reset();
+  syncSplitModeUI();
   dateInput.value = todayISO();
   document.querySelector('#exp-paid-by').value = result.value.paidBy;
   document.querySelector('#exp-description').focus();

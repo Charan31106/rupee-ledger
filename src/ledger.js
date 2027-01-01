@@ -155,11 +155,21 @@ export function computeBalances(expenses) {
     if (totalPaise <= 0) continue;
 
     const payerKey = ensure(exp.paidBy);
+    paiseMap.set(payerKey, paiseMap.get(payerKey) + totalPaise);
+
+    if (Array.isArray(exp.customSplits) && exp.customSplits.length > 0) {
+      for (const share of exp.customSplits) {
+        if (!share?.person) continue;
+        const pKey = ensure(share.person);
+        const sharePaise = Math.round((Number(share.amount) || 0) * 100);
+        paiseMap.set(pKey, paiseMap.get(pKey) - sharePaise);
+      }
+      continue;
+    }
+
     const participants = parseParticipants(exp.participants, exp.paidBy);
     const shareBase = Math.floor(totalPaise / participants.length);
     let remainder = totalPaise - shareBase * participants.length;
-
-    paiseMap.set(payerKey, paiseMap.get(payerKey) + totalPaise);
 
     for (const person of participants) {
       const pKey = ensure(person);

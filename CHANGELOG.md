@@ -2,6 +2,13 @@
 
 All notable changes to **Rupee Ledger** are documented in this file.
 
+## [1.1.0] - 2027-01-01
+### Added
+- **Split Mode Selector** in the Log Expense form (`Equal`, `Exact (₹)`, and `Percentage (%)`) wired directly to `computeExactSplits()` and `computePercentageSplits()`.
+- `computeBalances()` now honors explicit `customSplits` rupee shares (in integer paise) with full backward compatibility for equal splits.
+- Ledger table now labels custom split rows (`Exact split` / `Percentage split`).
+- Added unit test verifying `customSplits` balance calculations in `tests/ledger.test.js`.
+
 ## [1.0.0] - 2026-12-31
 ### Added
 - Search, category filtering, and multi-month navigation (`<` / `>` / `All`) with month-over-month delta (`src/filters.js`, `src/analytics.js`).
