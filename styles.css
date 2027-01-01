@@ -425,6 +425,46 @@ button:focus-visible,
   color: var(--brand);
 }
 
+.settlement-right {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.65rem;
+}
+
+.btn-upi {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.25rem 0.65rem;
+  border-radius: 6px;
+  font-size: 0.82rem;
+  font-weight: 600;
+  text-decoration: none;
+  background-color: var(--brand);
+  color: var(--brand-text);
+}
+
+.btn-upi:hover {
+  filter: brightness(1.06);
+}
+
+.upi-details {
+  margin-top: 1rem;
+  padding-top: 0.85rem;
+  border-top: 1px solid var(--border);
+}
+
+.upi-summary {
+  cursor: pointer;
+  font-weight: 600;
+  font-size: 0.92rem;
+  list-style-position: inside;
+  user-select: none;
+}
+
+.upi-form {
+  margin-top: 0.75rem;
+}
+
 .app-footer {
   border-top: 1px solid var(--border);
   padding-block: 1.25rem;

@@ -2,6 +2,13 @@
 
 All notable changes to **Rupee Ledger** are documented in this file.
 
+## [1.2.0] - 2027-01-01
+### Added
+- **UPI Address Book** inside the *Who Owes Whom* card (collapsible `<details>`) to save/remove contact UPI IDs locally (`localStorage`).
+- **Pay via UPI** deep-link button (`upi://pay?...`) rendered automatically beside any settlement whose recipient has a saved UPI ID.
+- Added `validateUpiEntry()` and `lookupUpiId()` helpers in `src/upi.js` with unit tests in `tests/upi.test.js`.
+- Included `upiBook` in workspace JSON backup and restore (`src/backup.js`).
+
 ## [1.1.0] - 2027-01-01
 ### Added
 - **Split Mode Selector** in the Log Expense form (`Equal`, `Exact (₹)`, and `Percentage (%)`) wired directly to `computeExactSplits()` and `computePercentageSplits()`.

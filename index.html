@@ -15,7 +15,7 @@
         <h1>Rupee Ledger</h1>
         <p class="subtitle">Local-first expense splitter &amp; monthly budget tracker. Your data stays on this device.</p>
       </div>
-      <span class="version-badge" aria-label="Application version">v1.1.0</span>
+      <span class="version-badge" aria-label="Application version">v1.2.0</span>
     </div>
   </header>
 
@@ -129,6 +129,20 @@
       </div>
       <p id="settlement-empty" class="empty-state">All settled up! Shared expenses will show the fewest transfers needed to settle balances.</p>
       <ul id="settlement-list" class="settlement-list" hidden></ul>
+
+      <details class="upi-details">
+        <summary class="upi-summary">UPI Address Book <span class="hint">(optional — adds “Pay via UPI” links above)</span></summary>
+        <form id="upi-form" class="inline-form upi-form">
+          <label class="sr-only" for="upi-name">Contact name</label>
+          <input id="upi-name" type="text" required maxlength="60" placeholder="Name (e.g. Asha)">
+          <label class="sr-only" for="upi-id">UPI ID</label>
+          <input id="upi-id" type="text" required maxlength="80" placeholder="UPI ID (e.g. asha@okaxis)">
+          <button type="submit" class="btn-ghost">Save UPI</button>
+        </form>
+        <p id="upi-error" class="form-error" role="alert" aria-live="polite"></p>
+        <ul id="upi-list" class="settlement-list"></ul>
+        <p id="upi-empty" class="hint-text">No UPI IDs saved yet.</p>
+      </details>
     </section>
 
     <div class="two-col-grid">

@@ -3,7 +3,7 @@ export const BACKUP_SCHEMA_VERSION = 1;
 /**
  * Create a versioned JSON-serializable workspace backup object.
  */
-export function createBackupPayload({ expenses = [], budgets = {}, recurringBills = [] }) {
+export function createBackupPayload({ expenses = [], budgets = {}, recurringBills = [], upiBook = {} }) {
   return {
     schemaVersion: BACKUP_SCHEMA_VERSION,
     exportedAt: new Date().toISOString(),
@@ -12,6 +12,7 @@ export function createBackupPayload({ expenses = [], budgets = {}, recurringBill
       expenses,
       budgets,
       recurringBills,
+      upiBook,
     },
   };
 }
@@ -35,6 +36,9 @@ export function validateBackupPayload(payload) {
   const budgets = payload.data.budgets && typeof payload.data.budgets === 'object'
     ? payload.data.budgets
     : { overall: 0, categories: {} };
+  const upiBook = payload.data.upiBook && typeof payload.data.upiBook === 'object' && !Array.isArray(payload.data.upiBook)
+    ? payload.data.upiBook
+    : {};
 
-  return { ok: true, data: { expenses, budgets, recurringBills } };
+  return { ok: true, data: { expenses, budgets, recurringBills, upiBook } };
 }

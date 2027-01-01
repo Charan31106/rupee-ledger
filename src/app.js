@@ -17,10 +17,12 @@ import {
 } from './ledger.js';
 import { billToExpenseDraft, isBillPaidForMonth, toggleBillPaid } from './recurring.js';
 import { computeExactSplits, computePercentageSplits } from './splits.js';
+import { buildUpiLink, lookupUpiId, validateUpiEntry } from './upi.js';
 
 const STORAGE_KEY = 'rupee-ledger:expenses:v1';
 const BUDGETS_KEY = 'rupee-ledger:budgets:v1';
 const RECURRING_KEY = 'rupee-ledger:recurring:v1';
+const UPI_BOOK_KEY = 'rupee-ledger:upi-book:v1';
 
 const form = document.querySelector('#expense-form');
 const dateInput = document.querySelector('#exp-date');
@@ -101,6 +103,13 @@ if (!Array.isArray(expenses)) expenses = [];
 let budgets = loadJSON(BUDGETS_KEY, { overall: 0, categories: {} });
 let recurringBills = loadJSON(RECURRING_KEY, []);
 if (!Array.isArray(recurringBills)) recurringBills = [];
+let upiBook = loadJSON(UPI_BOOK_KEY, {});
+if (!upiBook || typeof upiBook !== 'object' || Array.isArray(upiBook)) upiBook = {};
+
+const upiForm = document.querySelector('#upi-form');
+const upiErrorEl = document.querySelector('#upi-error');
+const upiListEl = document.querySelector('#upi-list');
+const upiEmptyEl = document.querySelector('#upi-empty');
 
 let activeMonth = todayISO().slice(0, 7);
 let activeQuery = '';
@@ -112,6 +121,40 @@ function getFilteredExpenses() {
     query: activeQuery,
     category: activeCategory,
   });
+}
+
+function renderUpiBook() {
+  upiListEl.replaceChildren();
+  const entries = Object.entries(upiBook).sort(([a], [b]) => a.localeCompare(b));
+  if (entries.length === 0) {
+    upiEmptyEl.hidden = false;
+    return;
+  }
+  upiEmptyEl.hidden = true;
+
+  for (const [name, vpa] of entries) {
+    const li = document.createElement('li');
+    li.className = 'settlement-item';
+
+    const info = document.createElement('span');
+    const strong = document.createElement('strong');
+    strong.textContent = name;
+    info.append(strong, ` · ${vpa}`);
+
+    const delBtn = document.createElement('button');
+    delBtn.type = 'button';
+    delBtn.className = 'btn-delete';
+    delBtn.textContent = 'Remove';
+    delBtn.setAttribute('aria-label', `Remove UPI ID for ${name}`);
+    delBtn.addEventListener('click', () => {
+      delete upiBook[name];
+      saveJSON(UPI_BOOK_KEY, upiBook);
+      render();
+    });
+
+    li.append(info, delBtn);
+    upiListEl.append(li);
+  }
 }
 
 function renderSettlements(visible) {
@@ -141,11 +184,33 @@ function renderSettlements(visible) {
     toEl.textContent = transfer.to;
     label.append(fromEl, ' pays ', toEl);
 
+    const right = document.createElement('span');
+    right.className = 'settlement-right';
+
     const amountEl = document.createElement('span');
     amountEl.className = 'settlement-amount';
     amountEl.textContent = formatINR(transfer.amount);
+    right.append(amountEl);
 
-    li.append(label, amountEl);
+    const savedVpa = lookupUpiId(upiBook, transfer.to);
+    if (savedVpa) {
+      const linkResult = buildUpiLink({
+        vpa: savedVpa,
+        name: transfer.to,
+        amount: transfer.amount,
+        note: `Rupee Ledger: ${transfer.from} to ${transfer.to}`,
+      });
+      if (linkResult.ok) {
+        const payLink = document.createElement('a');
+        payLink.href = linkResult.url;
+        payLink.className = 'btn-upi';
+        payLink.textContent = 'Pay via UPI';
+        payLink.setAttribute('aria-label', `Pay ${transfer.to} ${formatINR(transfer.amount)} via UPI`);
+        right.append(payLink);
+      }
+    }
+
+    li.append(label, right);
     settlementListEl.append(li);
   }
 }
@@ -352,6 +417,7 @@ function render() {
   metricCategoriesEl.textContent = String(summary.categoryCount);
 
   renderSettlements(visible);
+  renderUpiBook();
   renderBudget(summary);
   renderBreakdown(summary);
   renderRecurring();
@@ -547,8 +613,25 @@ document.querySelector('#input-import-csv').addEventListener('change', async (e)
   render();
 });
 
+upiForm.addEventListener('submit', (e) => {
+  e.preventDefault();
+  upiErrorEl.textContent = '';
+  const name = document.querySelector('#upi-name').value;
+  const vpa = document.querySelector('#upi-id').value;
+  const check = validateUpiEntry(name, vpa);
+  if (!check.ok) {
+    upiErrorEl.textContent = check.error;
+    return;
+  }
+  upiBook[check.name] = check.vpa;
+  saveJSON(UPI_BOOK_KEY, upiBook);
+  upiForm.reset();
+  statusEl.textContent = `Saved UPI ID for ${check.name}.`;
+  render();
+});
+
 document.querySelector('#btn-export-json').addEventListener('click', () => {
-  const payload = createBackupPayload({ expenses, budgets, recurringBills });
+  const payload = createBackupPayload({ expenses, budgets, recurringBills, upiBook });
   downloadFile('rupee-ledger-backup.json', JSON.stringify(payload, null, 2), 'application/json');
 });
 
@@ -565,9 +648,11 @@ document.querySelector('#input-import-json').addEventListener('change', async (e
     expenses = check.data.expenses;
     budgets = check.data.budgets;
     recurringBills = check.data.recurringBills;
+    upiBook = check.data.upiBook || {};
     saveJSON(STORAGE_KEY, expenses);
     saveJSON(BUDGETS_KEY, budgets);
     saveJSON(RECURRING_KEY, recurringBills);
+    saveJSON(UPI_BOOK_KEY, upiBook);
     budgetInput.value = budgets.overall ? String(budgets.overall) : '';
     statusEl.textContent = `Restored ${expenses.length} expenses from backup.`;
     render();

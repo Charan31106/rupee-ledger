@@ -24,3 +24,37 @@ export function buildUpiLink({ vpa, name, amount, note = 'Rupee Ledger settlemen
 
   return { ok: true, url: `upi://pay?${query.toString()}` };
 }
+
+/**
+ * Validate a contact name and UPI ID pair before saving to the address book.
+ * @param {string} name
+ * @param {string} vpa
+ */
+export function validateUpiEntry(name, vpa) {
+  const cleanName = String(name ?? '').trim();
+  if (!cleanName) {
+    return { ok: false, error: 'Enter a contact name.' };
+  }
+  const cleanVpa = String(vpa ?? '').trim();
+  if (!/^[\w.-]+@[\w.-]+$/.test(cleanVpa)) {
+    return { ok: false, error: 'Enter a valid UPI ID (e.g. name@bank).' };
+  }
+  return { ok: true, name: cleanName, vpa: cleanVpa };
+}
+
+/**
+ * Case-insensitively look up a saved UPI ID by contact name.
+ * @param {Record<string, string>} book
+ * @param {string} name
+ * @returns {string | null}
+ */
+export function lookupUpiId(book, name) {
+  const target = String(name ?? '').trim().toLowerCase();
+  if (!target || !book || typeof book !== 'object') return null;
+  for (const [key, vpa] of Object.entries(book)) {
+    if (key.trim().toLowerCase() === target && typeof vpa === 'string' && vpa.trim()) {
+      return vpa.trim();
+    }
+  }
+  return null;
+}
