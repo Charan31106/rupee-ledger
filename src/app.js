@@ -16,6 +16,12 @@ import {
   validateExpense,
 } from './ledger.js';
 import { billToExpenseDraft, isBillPaidForMonth, toggleBillPaid } from './recurring.js';
+import {
+  DEFAULT_RATES_TO_INR,
+  convertToINR,
+  formatCurrency,
+  validateRate,
+} from './currency.js';
 import { computeExactSplits, computePercentageSplits } from './splits.js';
 import { buildUpiLink, lookupUpiId, validateUpiEntry } from './upi.js';
 
@@ -23,9 +29,18 @@ const STORAGE_KEY = 'rupee-ledger:expenses:v1';
 const BUDGETS_KEY = 'rupee-ledger:budgets:v1';
 const RECURRING_KEY = 'rupee-ledger:recurring:v1';
 const UPI_BOOK_KEY = 'rupee-ledger:upi-book:v1';
+const RATES_KEY = 'rupee-ledger:currency-rates:v1';
 
 const form = document.querySelector('#expense-form');
 const dateInput = document.querySelector('#exp-date');
+const amountInput = document.querySelector('#exp-amount');
+const currencySelect = document.querySelector('#exp-currency');
+const currencyPreviewEl = document.querySelector('#currency-preview');
+const rateForm = document.querySelector('#rate-form');
+const rateCurrencySelect = document.querySelector('#rate-currency');
+const rateValueInput = document.querySelector('#rate-value');
+const rateErrorEl = document.querySelector('#rate-error');
+const rateSummaryEl = document.querySelector('#rate-summary');
 const splitModeSelect = document.querySelector('#exp-split-mode');
 const splitEqualRow = document.querySelector('#split-equal-row');
 const splitCustomRow = document.querySelector('#split-custom-row');
@@ -105,6 +120,39 @@ let recurringBills = loadJSON(RECURRING_KEY, []);
 if (!Array.isArray(recurringBills)) recurringBills = [];
 let upiBook = loadJSON(UPI_BOOK_KEY, {});
 if (!upiBook || typeof upiBook !== 'object' || Array.isArray(upiBook)) upiBook = {};
+let currencyRates = {
+  ...DEFAULT_RATES_TO_INR,
+  ...(loadJSON(RATES_KEY, {}) || {}),
+};
+
+function renderRateSummary() {
+  const activeCode = rateCurrencySelect.value;
+  rateValueInput.value = String(currencyRates[activeCode] ?? DEFAULT_RATES_TO_INR[activeCode] ?? '');
+  const list = Object.entries(currencyRates)
+    .filter(([code]) => code !== 'INR')
+    .map(([code, rate]) => `1 ${code} = ₹${Number(rate).toFixed(2)}`);
+  rateSummaryEl.textContent = list.join(' · ');
+}
+
+function updateCurrencyPreview() {
+  const code = currencySelect.value || 'INR';
+  if (code === 'INR') {
+    currencyPreviewEl.hidden = true;
+    currencyPreviewEl.textContent = '';
+    return;
+  }
+  const amount = Number(amountInput.value);
+  const rate = currencyRates[code] ?? DEFAULT_RATES_TO_INR[code];
+  if (Number.isFinite(amount) && amount > 0) {
+    const conv = convertToINR(amount, code, currencyRates);
+    currencyPreviewEl.textContent = conv.ok
+      ? `≈ ${formatINR(conv.amountINR)} (1 ${code} = ₹${Number(rate).toFixed(2)})`
+      : conv.error;
+  } else {
+    currencyPreviewEl.textContent = `Offline rate: 1 ${code} = ₹${Number(rate).toFixed(2)}`;
+  }
+  currencyPreviewEl.hidden = false;
+}
 
 const upiForm = document.querySelector('#upi-form');
 const upiErrorEl = document.querySelector('#upi-error');
@@ -378,7 +426,11 @@ function renderTable(visible) {
 
     const amountTd = document.createElement('td');
     amountTd.className = 'num-col';
-    amountTd.textContent = formatINR(exp.amount);
+    if (exp.originalCurrency && exp.originalCurrency !== 'INR' && Number.isFinite(exp.originalAmount)) {
+      amountTd.textContent = `${formatINR(exp.amount)} (${formatCurrency(exp.originalAmount, exp.originalCurrency)})`;
+    } else {
+      amountTd.textContent = formatINR(exp.amount);
+    }
 
     const actionTd = document.createElement('td');
     const editBtn = document.createElement('button');
@@ -421,6 +473,7 @@ function render() {
   renderBudget(summary);
   renderBreakdown(summary);
   renderRecurring();
+  renderRateSummary();
   renderTable(visible);
 
   if (activeMonth !== 'all') {
@@ -466,6 +519,9 @@ function syncSplitModeUI() {
 }
 
 splitModeSelect.addEventListener('change', syncSplitModeUI);
+currencySelect.addEventListener('change', updateCurrencyPreview);
+amountInput.addEventListener('input', updateCurrencyPreview);
+rateCurrencySelect.addEventListener('change', renderRateSummary);
 
 form.addEventListener('submit', (event) => {
   event.preventDefault();
@@ -473,9 +529,18 @@ form.addEventListener('submit', (event) => {
 
   const formData = new FormData(form);
   const splitMode = String(formData.get('splitMode') || 'equal');
+  const currency = String(formData.get('currency') || 'INR').toUpperCase();
+  const rawAmount = Number(formData.get('amount'));
+  const conversion = convertToINR(rawAmount, currency, currencyRates);
+
+  if (!conversion.ok) {
+    errorEl.textContent = conversion.error;
+    return;
+  }
+
   const result = validateExpense({
     description: formData.get('description'),
-    amount: formData.get('amount'),
+    amount: conversion.amountINR,
     category: formData.get('category'),
     date: formData.get('date'),
     paidBy: formData.get('paidBy'),
@@ -487,7 +552,14 @@ form.addEventListener('submit', (event) => {
     return;
   }
 
-  let expenseRecord = { id: generateId(), ...result.value, splitMode: 'equal' };
+  let expenseRecord = {
+    id: generateId(),
+    ...result.value,
+    splitMode: 'equal',
+    ...(currency !== 'INR'
+      ? { originalAmount: Math.round(rawAmount * 100) / 100, originalCurrency: currency }
+      : {}),
+  };
 
   if (splitMode === 'exact' || splitMode === 'percent') {
     const valueKey = splitMode === 'exact' ? 'amount' : 'percent';
@@ -513,9 +585,12 @@ form.addEventListener('submit', (event) => {
 
   expenses = [expenseRecord, ...expenses];
   saveJSON(STORAGE_KEY, expenses);
-  statusEl.textContent = `Added "${result.value.description}" (${formatINR(result.value.amount)}).`;
+  statusEl.textContent = currency !== 'INR'
+    ? `Added "${result.value.description}" (${formatCurrency(rawAmount, currency)} → ${formatINR(result.value.amount)}).`
+    : `Added "${result.value.description}" (${formatINR(result.value.amount)}).`;
   form.reset();
   syncSplitModeUI();
+  updateCurrencyPreview();
   dateInput.value = todayISO();
   document.querySelector('#exp-paid-by').value = result.value.paidBy;
   document.querySelector('#exp-description').focus();
@@ -630,8 +705,23 @@ upiForm.addEventListener('submit', (e) => {
   render();
 });
 
+rateForm.addEventListener('submit', (e) => {
+  e.preventDefault();
+  rateErrorEl.textContent = '';
+  const check = validateRate(rateCurrencySelect.value, rateValueInput.value);
+  if (!check.ok) {
+    rateErrorEl.textContent = check.error;
+    return;
+  }
+  currencyRates[check.code] = check.rate;
+  saveJSON(RATES_KEY, currencyRates);
+  statusEl.textContent = `Updated offline rate: 1 ${check.code} = ₹${check.rate.toFixed(2)}.`;
+  updateCurrencyPreview();
+  renderRateSummary();
+});
+
 document.querySelector('#btn-export-json').addEventListener('click', () => {
-  const payload = createBackupPayload({ expenses, budgets, recurringBills, upiBook });
+  const payload = createBackupPayload({ expenses, budgets, recurringBills, upiBook, currencyRates });
   downloadFile('rupee-ledger-backup.json', JSON.stringify(payload, null, 2), 'application/json');
 });
 
@@ -649,10 +739,12 @@ document.querySelector('#input-import-json').addEventListener('change', async (e
     budgets = check.data.budgets;
     recurringBills = check.data.recurringBills;
     upiBook = check.data.upiBook || {};
+    currencyRates = { ...DEFAULT_RATES_TO_INR, ...(check.data.currencyRates || {}) };
     saveJSON(STORAGE_KEY, expenses);
     saveJSON(BUDGETS_KEY, budgets);
     saveJSON(RECURRING_KEY, recurringBills);
     saveJSON(UPI_BOOK_KEY, upiBook);
+    saveJSON(RATES_KEY, currencyRates);
     budgetInput.value = budgets.overall ? String(budgets.overall) : '';
     statusEl.textContent = `Restored ${expenses.length} expenses from backup.`;
     render();

@@ -1,4 +1,4 @@
-const CACHE_NAME = 'rupee-ledger-v1';
+const CACHE_NAME = 'rupee-ledger-v2';
 const ASSETS = [
   './',
   './index.html',
@@ -14,6 +14,7 @@ const ASSETS = [
   './src/backup.js',
   './src/analytics.js',
   './src/upi.js',
+  './src/currency.js',
 ];
 
 self.addEventListener('install', (event) => {

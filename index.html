@@ -15,7 +15,7 @@
         <h1>Rupee Ledger</h1>
         <p class="subtitle">Local-first expense splitter &amp; monthly budget tracker. Your data stays on this device.</p>
       </div>
-      <span class="version-badge" aria-label="Application version">v1.2.0</span>
+      <span class="version-badge" aria-label="Application version">v1.3.0</span>
     </div>
   </header>
 
@@ -75,8 +75,24 @@
           <input id="exp-description" name="description" type="text" required maxlength="120" placeholder="e.g. Groceries, Metro pass, Dinner">
         </div>
         <div class="field">
-          <label for="exp-amount">Amount (₹)</label>
+          <label for="exp-amount">Amount</label>
           <input id="exp-amount" name="amount" type="number" required min="0.01" step="0.01" inputmode="decimal" placeholder="0.00">
+          <small id="currency-preview" class="hint-text" aria-live="polite" hidden></small>
+        </div>
+        <div class="field">
+          <label for="exp-currency">Currency</label>
+          <select id="exp-currency" name="currency">
+            <option value="INR">INR (₹)</option>
+            <option value="USD">USD ($)</option>
+            <option value="EUR">EUR (€)</option>
+            <option value="GBP">GBP (£)</option>
+            <option value="AED">AED</option>
+            <option value="SGD">SGD</option>
+            <option value="JPY">JPY (¥)</option>
+            <option value="THB">THB (฿)</option>
+            <option value="AUD">AUD</option>
+            <option value="CAD">CAD</option>
+          </select>
         </div>
         <div class="field">
           <label for="exp-category">Category</label>
@@ -197,8 +213,6 @@
         </table>
       </div>
     </section>
-  </main>
-
     <section aria-labelledby="recurring-heading" class="card">
       <div class="section-header">
         <h2 id="recurring-heading">Recurring Bills</h2>
@@ -225,6 +239,29 @@
         <input id="input-import-json" type="file" accept=".json,application/json" hidden>
         <button type="button" id="btn-print-report" class="btn-ghost">Print Report</button>
       </div>
+
+      <details class="upi-details">
+        <summary class="upi-summary">Travel Currency Rates <span class="hint">(offline ₹ conversion rates)</span></summary>
+        <form id="rate-form" class="inline-form upi-form">
+          <label class="sr-only" for="rate-currency">Currency code</label>
+          <select id="rate-currency">
+            <option value="USD">USD</option>
+            <option value="EUR">EUR</option>
+            <option value="GBP">GBP</option>
+            <option value="AED">AED</option>
+            <option value="SGD">SGD</option>
+            <option value="JPY">JPY</option>
+            <option value="THB">THB</option>
+            <option value="AUD">AUD</option>
+            <option value="CAD">CAD</option>
+          </select>
+          <label class="sr-only" for="rate-value">Rate in INR</label>
+          <input id="rate-value" type="number" required min="0.0001" step="0.0001" placeholder="1 unit in ₹">
+          <button type="submit" class="btn-ghost">Update Rate</button>
+        </form>
+        <p id="rate-error" class="form-error" role="alert" aria-live="polite"></p>
+        <p id="rate-summary" class="hint-text"></p>
+      </details>
     </section>
   </main>
 

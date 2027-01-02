@@ -2,6 +2,14 @@
 
 All notable changes to **Rupee Ledger** are documented in this file.
 
+## [1.3.0] - 2027-01-02
+### Added
+- **Multi-Currency Travel Mode**: Added currency selector (`INR`, `USD`, `EUR`, `GBP`, `AED`, `SGD`, `JPY`, `THB`, `AUD`, `CAD`) in the Log Expense form with live INR conversion preview.
+- **Offline Exchange Rates Panel**: Collapsible travel rates editor persisted in `localStorage` and included in JSON workspace backups (`src/backup.js`).
+- Pure module `src/currency.js` with `DEFAULT_RATES_TO_INR`, `convertToINR()`, `validateRate()`, and `formatCurrency()`, plus unit tests in `tests/currency.test.js`.
+- Ledger table displays original foreign amounts alongside converted INR values.
+- Updated offline service worker cache (`sw.js`) to `rupee-ledger-v2` including `src/currency.js`.
+
 ## [1.2.0] - 2027-01-01
 ### Added
 - **UPI Address Book** inside the *Who Owes Whom* card (collapsible `<details>`) to save/remove contact UPI IDs locally (`localStorage`).

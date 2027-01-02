@@ -22,5 +22,5 @@ A local-first personal expense splitter & monthly budget web app.
 ## Future Ideas (Post v1.0.0)
 - [x] **Split Mode Selector UI (v1.1.0)**: Added Equal / Exact (₹) / Percentage (%) selector in the expense entry form backed by `src/splits.js` and `computeBalances()`.
 - [x] **UPI Address Book & Settlement Links (v1.2.0)**: Collapsible UPI ID directory in "Who Owes Whom" with one-click `Pay via UPI` deep links (`src/upi.js`) and JSON backup support.
-- [ ] Multi-currency travel mode with offline conversion rates.
+- [x] **Multi-Currency Travel Mode (v1.3.0)**: Log expenses in 10 currencies (`INR`, `USD`, `EUR`, `GBP`, `AED`, `SGD`, `JPY`, `THB`, `AUD`, `CAD`) with customizable offline INR conversion rates (`src/currency.js`) and JSON backup support.
 - [ ] Yearly summary heatmap and CSV tax-category tagging.
